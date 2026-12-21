@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TWR — The Waiting Room Award Show</title>
+<style>
+:root{--gold:#c9a227;--gold2:#f3d67b;--crimson:#b3122e;--ivory:#f7f1df;--black:#0b0b0d;--panel:#17171c}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:radial-gradient(1000px 500px at 50% -10%,#3a2c07,transparent),var(--black);color:var(--ivory)}
+header{text-align:center;padding:48px 16px 24px}h1{font-size:clamp(38px,8vw,84px);letter-spacing:.18em;margin:0;color:var(--gold2)}
+.sub{letter-spacing:.35em;text-transform:uppercase;color:#d8cfae}.count{display:flex;gap:12px;justify-content:center;margin:28px;flex-wrap:wrap}
+.count div{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:14px 20px;min-width:92px}.count b{font-size:36px;display:block;color:#fff}
+main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:24px}section{background:linear-gradient(180deg,#1c1c22,#111116);border:1px solid #4a3d16;border-radius:20px;padding:24px}
+h2{color:var(--gold2);letter-spacing:.08em}input,select,textarea{width:100%;padding:13px;margin:7px 0;border-radius:10px;border:1px solid #555;background:#0f0f13;color:#fff;font-size:16px}
+button{background:linear-gradient(180deg,var(--gold2),var(--gold));border:0;padding:13px 20px;border-radius:999px;font-weight:bold;cursor:pointer}
+button.alt{background:transparent;color:var(--gold2);border:1px solid var(--gold)} .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:#0f0f13;border:1px solid #3d3418;border-radius:16px;padding:18px}.votes{color:var(--gold2);font-size:22px}
+.trophy{text-align:center}.cup{font-size:110px;line-height:1;filter:drop-shadow(0 12px 24px #000)} .plate{display:inline-block;background:linear-gradient(180deg,#f7e7a8,#b98a1d);color:#111;padding:16px 34px;border-radius:8px;min-width:280px}
+.plate b{font-size:30px;display:block}.small{opacity:.8;font-size:14px}a{color:var(--gold2)} .row{display:flex;gap:10px;flex-wrap:wrap}
+</style></head><body>
+<header><div class="sub">The Waiting Room Presents</div><h1>TWR</h1><div class="sub">Award Show · December 31, 2026</div>
+<div class="count" id="count"></div><p id="closeNote"></p></header>
+<main>
+<section><h2>🔐 Admin — Categories</h2>
+<p class="small">Only admin can make categories. Public can nominate and vote below.</p>
+<div id="adminLock"><input id="adminPin" type="password" inputmode="numeric" placeholder="Admin PIN / passcode">
+<button onclick="adminUnlock()">Unlock Admin</button> <span id="adminMsg"></span>
+<p class="small">First unlock on this browser sets the admin PIN. Keep it private.</p></div>
+<div id="adminPanel" hidden>
+<input id="catName" placeholder="Category people should vote on (e.g. Best Moderator)">
+<button onclick="addCategory()">Add Category</button> <span id="catMsg"></span>
+<p><button class="alt" onclick="adminLockNow()">Lock Admin</button></p></div></section>
+
+<section><h2>🏆 Nominate a Candidate</h2>
+<select id="nomCat"></select>
+<input id="nomName" placeholder="Candidate name">
+<input id="nomClub" placeholder="Clubhouse name or profile link (https://www.clubhouse.com/@...)">
+<input id="nomBy" placeholder="Nominated by (your Clubhouse name)">
+<textarea id="nomWhy" placeholder="Why they deserve it (optional)"></textarea>
+<button onclick="nominate()">Submit Nomination</button> <span id="nomMsg"></span></section>
+
+<section><h2>🗳️ Vote — Main Ballot</h2>
+<input id="voter" placeholder="Your Clubhouse name (one vote per category)">
+<div id="ballot" class="grid"></div></section>
+
+<section class="trophy"><h2>Digital TWR Trophy</h2><div class="cup">🏆</div>
+<div style="font-size:44px;letter-spacing:.3em;color:var(--gold2)">TWR</div>
+<select id="winCat" onchange="renderTrophy()"></select>
+<div class="plate"><span id="winName">Winner Name</span><b id="winCatName">Category</b><span>December 31, 2026</span></div>
+<p class="small">Winner name engraved live from current vote leader. Screenshot / print to award.</p>
+<button class="alt" onclick="window.print()">Print / Save Trophy</button></section>
+
+<section><h2>Results / Admin</h2><div id="results"></div>
+<div class="row"><button class="alt" onclick="exportJSON()">Export JSON</button>
+<label class="alt" style="padding:12px 18px;border:1px solid var(--gold);border-radius:999px;cursor:pointer">Import JSON<input type="file" accept=".json" hidden onchange="importJSON(event)"></label>
+<button class="alt" onclick="if(!isAdmin)return alert('Admin only — unlock above.');if(confirm('Reset all TWR data?')){localStorage.removeItem(KEY);location.reload()}">Reset (Admin)</button></div>
+<p class="small">Data saves in this browser (localStorage). Export JSON to move/merge ballots. For a shared public ballot, connect a backend (see README).</p></section>
+</main>
+<script>
+const KEY='twr-award-show-v1', CLOSE=new Date('2026-12-27T23:59:59-05:00'); let isAdmin=sessionStorage.getItem('twr-admin')==='1';
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{categories:[{id:'c1',name:'Best Moderator',by:'TWR'},{id:'c2',name:'Best Speaker',by:'TWR'},{id:'c3',name:'Best Room',by:'TWR'},{id:'c4',name:'Rising Voice',by:'TWR'}],candidates:[],votes:[]};
+const save=()=>localStorage.setItem(KEY,JSON.stringify(db)), id=()=>Math.random().toString(36).slice(2,9), esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function tick(){let d=CLOSE-new Date(),p=Math.max(0,d),u=[[Math.floor(p/864e5),'Days'],[Math.floor(p/36e5)%24,'Hours'],[Math.floor(p/6e4)%60,'Minutes'],[Math.floor(p/1e3)%60,'Seconds']];
+count.innerHTML=u.map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');closeNote.textContent=d>0?'Voting closes December 27, 2026 at 11:59 PM ET · Show December 31, 2026':'Voting is closed — see you December 31, 2026!';}
+setInterval(tick,1000);tick();
+async function pinHash(v){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('twr:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function adminUnlock(){let v=adminPin.value.trim();if(v.length<4)return adminMsg.textContent='PIN must be 4+ characters.';
+let h=await pinHash(v),saved=localStorage.getItem('twr-admin-pin');
+if(!saved){localStorage.setItem('twr-admin-pin',h);adminMsg.textContent='✅ Admin PIN set.';}
+else if(h!==saved)return adminMsg.textContent='❌ Wrong PIN.';
+isAdmin=true;sessionStorage.setItem('twr-admin','1');adminPin.value='';renderAdmin();}
+function adminLockNow(){isAdmin=false;sessionStorage.removeItem('twr-admin');renderAdmin();}
+function renderAdmin(){adminLock.hidden=isAdmin;adminPanel.hidden=!isAdmin;}
+function addCategory(){if(!isAdmin)return catMsg.textContent='Admin only.';let n=catName.value.trim();if(!n)return catMsg.textContent='Enter a category.';
+if(db.categories.some(c=>c.name.toLowerCase()===n.toLowerCase()))return catMsg.textContent='Category already exists.';
+db.categories.push({id:id(),name:n,by:'Admin'});save();catName.value='';catMsg.textContent='✅ Category added — now nominate candidates!';render();}
+function nominate(){let n=nomName.value.trim(),cl=nomClub.value.trim();if(!n||!cl)return nomMsg.textContent='Candidate name + Clubhouse name/link required.';
+let link=cl.startsWith('http')?cl:'https://www.clubhouse.com/@'+cl.replace(/^@/,'');
+db.candidates.push({id:id(),cat:nomCat.value,name:n,club:cl,link,by:nomBy.value.trim(),why:nomWhy.value.trim()});save();nomName.value=nomClub.value=nomWhy.value='';nomMsg.textContent='✅ Nomination submitted!';render();}
+function vote(cid,cat){let v=voter.value.trim();if(!v)return alert('Enter your Clubhouse name first.');
+if(new Date()>CLOSE)return alert('Voting closed Dec 27, 2026 at 11:59 PM ET.');
+if(db.votes.some(x=>x.voter.toLowerCase()===v.toLowerCase()&&x.cat===cat))return alert('You already voted in this category.');
+db.votes.push({voter:v,candidate:cid,cat,at:new Date().toISOString()});save();render();}
+const tally=cid=>db.votes.filter(v=>v.candidate===cid).length;
+function render(){let opts=db.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');nomCat.innerHTML=opts;winCat.innerHTML=opts;
+ballot.innerHTML=db.categories.map(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
+return `<div class="card"><h3>${esc(c.name)}</h3>${cs.length?cs.map(x=>`<p><b>${esc(x.name)}</b> <span class="votes">${tally(x.id)} votes</span><br><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.club)}</a>${x.why?`<br><span class="small">${esc(x.why)}</span>`:''}<br><button onclick="vote('${x.id}','${c.id}')">Vote</button></p>`).join(''):'<p class="small">No nominees yet — nominate above.</p>'}</div>`}).join('');
+results.innerHTML=db.categories.map(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
+return `<p><b>${esc(c.name)}:</b> ${cs.length?cs.map(x=>`${esc(x.name)} (${tally(x.id)})`).join(' · '):'no nominees'}</p>`}).join('')+`<p class="small">${db.categories.length} categories · ${db.candidates.length} nominees · ${db.votes.length} votes</p>`;
+renderTrophy();}
+function renderTrophy(){let c=db.categories.find(x=>x.id===winCat.value)||db.categories[0];if(!c)return;
+let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
+winName.textContent=cs[0]?cs[0].name:'Winner Name';winCatName.textContent=c.name;}
+function exportJSON(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='twr-award-show-data.json';a.click();}
+function importJSON(e){let f=e.target.files[0];f.text().then(t=>{db=JSON.parse(t);save();render();alert('Imported ✅')});}
+renderAdmin();render();
+</script></body></html>
