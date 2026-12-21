@@ -18,8 +18,10 @@ button.alt{background:transparent;color:var(--gold2);border:1px solid var(--gold
 <div class="count" id="count"></div><p id="closeNote"></p></header>
 <main>
 <section><h2>🔐 Admin — Categories</h2>
-<p class="small">Only admin can make categories. Public can nominate and vote below.</p>
-<div id="adminLock"><input id="adminPin" type="password" inputmode="numeric" placeholder="Admin PIN / passcode">
+<p class="small"><b>Admin access is based on your Instagram (IG) name — not your Clubhouse name.</b> Only admins on the list below can make categories. Public can nominate and vote below.</p>
+<div id="adminList" class="small"></div>
+<div id="adminLock"><input id="adminIg" placeholder="Your Instagram handle (e.g. @chucktallstar)">
+<input id="adminPin" type="password" inputmode="numeric" placeholder="Admin PIN / passcode">
 <button onclick="adminUnlock()">Unlock Admin</button> <span id="adminMsg"></span>
 <p class="small">First unlock on this browser sets the admin PIN. Keep it private.</p></div>
 <div id="adminPanel" hidden>
@@ -54,19 +56,24 @@ button.alt{background:transparent;color:var(--gold2);border:1px solid var(--gold
 </main>
 <script>
 const KEY='twr-award-show-v1', CLOSE=new Date('2026-12-27T23:59:59-05:00'); let isAdmin=sessionStorage.getItem('twr-admin')==='1';
+const ADMINS=[{ig:'chucktallstar',name:'Chuck'},{ig:'courtney._mi',name:'Courtney',prefix:true},{ig:'redbone_bea',name:"Dorjee' J Red",prefix:true},{ig:'goddesslynn_',name:'goddesslynn_'},{ig:'lannie_love00',name:'Lannie Love'},{ig:'melanie_weitz',name:'Melanie Weitz'},{ig:'nilescambri',name:'nilescambri…',prefix:true},{ig:'ocshotit',name:'OcShotIt'},{ig:'choppskeeno',name:'Skeeno'},{ig:'smurfydagrxxt',name:'Smurf'},{ig:'thew',name:'TheWaitingRoom Admin',prefix:true}];
+const normIg=v=>String(v||'').trim().toLowerCase().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/$/,'');
+const matchAdmin=v=>{let h=normIg(v);return ADMINS.find(a=>a.prefix?h.startsWith(a.ig):h===a.ig)};
 let db=JSON.parse(localStorage.getItem(KEY)||'null')||{categories:[{id:'c1',name:'Best Moderator',by:'TWR'},{id:'c2',name:'Best Speaker',by:'TWR'},{id:'c3',name:'Best Room',by:'TWR'},{id:'c4',name:'Rising Voice',by:'TWR'}],candidates:[],votes:[]};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db)), id=()=>Math.random().toString(36).slice(2,9), esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function tick(){let d=CLOSE-new Date(),p=Math.max(0,d),u=[[Math.floor(p/864e5),'Days'],[Math.floor(p/36e5)%24,'Hours'],[Math.floor(p/6e4)%60,'Minutes'],[Math.floor(p/1e3)%60,'Seconds']];
 count.innerHTML=u.map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');closeNote.textContent=d>0?'Voting closes December 27, 2026 at 11:59 PM ET · Show December 31, 2026':'Voting is closed — see you December 31, 2026!';}
 setInterval(tick,1000);tick();
 async function pinHash(v){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('twr:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
-async function adminUnlock(){let v=adminPin.value.trim();if(v.length<4)return adminMsg.textContent='PIN must be 4+ characters.';
+async function adminUnlock(){let a=matchAdmin(adminIg.value);if(!a)return adminMsg.textContent='❌ That IG handle is not on the admin list. Admin is based on IG name, not Clubhouse name.';
+let v=adminPin.value.trim();if(v.length<4)return adminMsg.textContent='PIN must be 4+ characters.';
 let h=await pinHash(v),saved=localStorage.getItem('twr-admin-pin');
 if(!saved){localStorage.setItem('twr-admin-pin',h);adminMsg.textContent='✅ Admin PIN set.';}
 else if(h!==saved)return adminMsg.textContent='❌ Wrong PIN.';
-isAdmin=true;sessionStorage.setItem('twr-admin','1');adminPin.value='';renderAdmin();}
+isAdmin=true;sessionStorage.setItem('twr-admin','1');sessionStorage.setItem('twr-admin-ig',normIg(adminIg.value));adminPin.value='';adminMsg.textContent='✅ Welcome, '+a.name+' (@'+normIg(adminIg.value)+')';renderAdmin();}
 function adminLockNow(){isAdmin=false;sessionStorage.removeItem('twr-admin');renderAdmin();}
-function renderAdmin(){adminLock.hidden=isAdmin;adminPanel.hidden=!isAdmin;}
+function renderAdmin(){adminLock.hidden=isAdmin;adminPanel.hidden=!isAdmin;
+adminList.innerHTML='<b>TWR Admins (IG):</b> '+ADMINS.map(a=>esc(a.name)+' @'+esc(a.ig)+(a.prefix?'…':'')).join(' · ')+'<br>Handles ending … were truncated in the admin chat screenshot — prefix match is on; send the full IG handle to lock it exact.';}
 function addCategory(){if(!isAdmin)return catMsg.textContent='Admin only.';let n=catName.value.trim();if(!n)return catMsg.textContent='Enter a category.';
 if(db.categories.some(c=>c.name.toLowerCase()===n.toLowerCase()))return catMsg.textContent='Category already exists.';
 db.categories.push({id:id(),name:n,by:'Admin'});save();catName.value='';catMsg.textContent='✅ Category added — now nominate candidates!';render();}
