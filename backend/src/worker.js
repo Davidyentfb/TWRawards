@@ -3,16 +3,21 @@
 const ADMINS = ['chucktallstar','courtney._michelle._','redbone_beauty143','goddesslynn_','lannie_love00','melanie_weitz','nilescambridge','ocshotit','choppskeeno','smurfydagrxxt','thewaitingroomqrew','officialtrustfundbaby'];
 const CLOSE = Date.parse('2026-12-27T23:59:59-05:00');
 const KEY = 'state:v1';
+const SUPERS=[{id:'s1',name:'Best Laugh',by:'TWR',group:'superlatives'},{id:'s2',name:'Most Likely to Keep the Room Lit',by:'TWR',group:'superlatives'},{id:'s3',name:'Most Likely to Go Viral',by:'TWR',group:'superlatives'},{id:'s4',name:'Best Vibe',by:'TWR',group:'superlatives'}];
 const seed = () => ({categories:[
- {id:'c1',name:'Best Moderator',by:'TWR'},{id:'c2',name:'Best Speaker',by:'TWR'},
- {id:'c3',name:'Best Room',by:'TWR'},{id:'c4',name:'Rising Voice',by:'TWR'}],candidates:[],votes:[]});
+ {id:'c1',name:'Best Moderator',by:'TWR',group:'main'},{id:'c2',name:'Best Speaker',by:'TWR',group:'main'},
+ {id:'c3',name:'Best Room',by:'TWR',group:'main'},{id:'c4',name:'Rising Voice',by:'TWR',group:'main'},...SUPERS],candidates:[],votes:[],superSeeded:true});
+const grp=c=>c&&c.group==='superlatives'?'superlatives':'main';
+function migrate(d){d.categories.forEach(c=>{if(!c.group)c.group='main';});
+ if(!d.superSeeded){SUPERS.forEach(sc=>{if(!d.categories.some(c=>c.id===sc.id||(grp(c)==='superlatives'&&String(c.name).toLowerCase()===sc.name.toLowerCase())))d.categories.push({...sc});});d.superSeeded=true;}
+ return d;}
 const cors = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type'};
 const json = (o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...cors,'Content-Type':'application/json','Cache-Control':'no-store'}});
 const clean=(v,n=200)=>String(v||'').trim().slice(0,n);
 const normIg=v=>clean(v,120).toLowerCase().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/$/,'');
 const isAdmin=(env,b)=>ADMINS.includes(normIg(b.ig)) && !!env.ADMIN_PIN && clean(b.pin,64)===env.ADMIN_PIN;
 async function load(env){let raw=await env.TWR.get(KEY);if(!raw){let s=seed();await env.TWR.put(KEY,JSON.stringify(s));return s;}
- try{let d=JSON.parse(raw);if(Array.isArray(d.categories)&&Array.isArray(d.candidates)&&Array.isArray(d.votes))return d;}catch(_){} return seed();}
+ try{let d=JSON.parse(raw);if(Array.isArray(d.categories)&&Array.isArray(d.candidates)&&Array.isArray(d.votes)){let before=JSON.stringify(d);migrate(d);if(JSON.stringify(d)!==before)await env.TWR.put(KEY,JSON.stringify(d));return d;}}catch(_){} return seed();}
 const save=(env,db)=>env.TWR.put(KEY,JSON.stringify(db));
 export default {async fetch(req,env){
  const url=new URL(req.url);
@@ -27,14 +32,15 @@ export default {async fetch(req,env){
  if(url.pathname==='/admin/verify')return isAdmin(env,b)?json({ok:true,ig:normIg(b.ig)}):json({ok:false,error:'IG handle or PIN not accepted. Admin is by Instagram name, not Clubhouse name.'},403);
  if(url.pathname.startsWith('/admin/')&&!isAdmin(env,b))return json({ok:false,error:'admin only'},403);
  if(url.pathname==='/admin/category'){let n=clean(b.name,120);if(!n)return json({ok:false,error:'Enter a category.'},400);
-  if(db.categories.some(c=>c.name.toLowerCase()===n.toLowerCase()))return json({ok:false,error:'Category already exists.'},409);
-  db.categories.push({id:crypto.randomUUID(),name:n,by:'@'+normIg(b.ig)});return done('Category added — shared with all admins.');}
+  let g=b.group==='superlatives'?'superlatives':'main';
+  if(db.categories.some(c=>grp(c)===g&&String(c.name).toLowerCase()===n.toLowerCase()))return json({ok:false,error:'Category already exists in that section.'},409);
+  db.categories.push({id:crypto.randomUUID(),name:n,by:'@'+normIg(b.ig),group:g});return done((g==='superlatives'?'Superlative':'Category')+' added — shared with all admins.');}
  if(url.pathname==='/admin/remove-category'){db.categories=db.categories.filter(c=>c.id!==b.id);
   db.candidates=db.candidates.filter(x=>x.cat!==b.id);db.votes=db.votes.filter(v=>v.cat!==b.id);return done('Category removed.');}
  if(url.pathname==='/admin/remove-candidate'){db.candidates=db.candidates.filter(x=>x.id!==b.id);
   db.votes=db.votes.filter(v=>v.candidate!==b.id);return done('Nominee removed.');}
  if(url.pathname==='/admin/import'){let d=b.db;if(!d||!Array.isArray(d.categories)||!Array.isArray(d.candidates)||!Array.isArray(d.votes))return json({ok:false,error:'bad import'},400);
-  db=d;return done('Imported to shared ballot.');}
+  db=migrate(d);return done('Imported to shared ballot.');}
  if(url.pathname==='/nominate'){let n=clean(b.name,120),cl=clean(b.club,200);
   if(!n||!cl)return json({ok:false,error:'Candidate name + Clubhouse name/link required.'},400);
   if(!db.categories.some(c=>c.id===b.cat))return json({ok:false,error:'Pick a category first — admins add categories.'},400);

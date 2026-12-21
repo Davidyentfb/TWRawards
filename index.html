@@ -86,7 +86,8 @@ header{padding:26px 14px 10px}
 <button onclick="adminUnlock()">Unlock Admin</button> <span id="adminMsg"></span>
 <p class="small">Use the shared admin PIN from Chief. Same PIN for all admins, every browser.</p></div>
 <div id="adminPanel" hidden>
-<input id="catName" placeholder="Category people should vote on (e.g. Best Moderator)">
+<select id="catGroup"><option value="main">Main Awards</option><option value="superlatives">🌟 Superlatives</option></select>
+<input id="catName" placeholder="Category people should vote on (e.g. Best Moderator / Best Laugh)">
 <button onclick="addCategory()">Add Category</button> <span id="catMsg"></span>
 <p class="row"><a href="#adminResults"><button type="button">📊 View Admin Results</button></a><button class="alt" onclick="adminLockNow()">Lock Admin</button></p></div></section>
 
@@ -101,6 +102,10 @@ header{padding:26px 14px 10px}
 <section><h2>🗳️ Vote — Main Ballot</h2>
 <input id="voter" placeholder="Your Clubhouse name (one vote per category)">
 <div id="ballot" class="grid"></div></section>
+
+<section id="superlatives"><h2>🌟 Superlatives</h2>
+<p class="small">Fun superlative awards — nominate above (pick a 🌟 Superlatives category), then vote here. One vote per superlative. Admins can add/remove superlatives in Admin above.</p>
+<div id="superBallot" class="grid"></div></section>
 
 <section class="trophy"><h2>Digital TWR Trophy</h2><img class="trophyImg" src="assets/twr-trophy.svg" alt="TWR award trophy">
 <div style="font-size:44px;letter-spacing:.3em;color:var(--gold2)">TWR</div>
@@ -128,7 +133,8 @@ const KEY='twr-award-show-v1', CLOSE=new Date('2026-12-27T23:59:59-05:00'); let 
 const ADMINS=[{ig:'chucktallstar',name:'Chuck'},{ig:'courtney._michelle._',name:'Courtney'},{ig:'redbone_beauty143',name:"Dorjee' J Red"},{ig:'goddesslynn_',name:'goddesslynn_'},{ig:'lannie_love00',name:'Lannie Love'},{ig:'melanie_weitz',name:'Melanie Weitz'},{ig:'nilescambridge',name:'Niles'},{ig:'ocshotit',name:'OcShotIt'},{ig:'choppskeeno',name:'Skeeno'},{ig:'smurfydagrxxt',name:'Smurf'},{ig:'thewaitingroomqrew',name:'TheWaitingRoomQrew (Admin)'},{ig:'officialtrustfundbaby',name:'Chief'}];
 const normIg=v=>String(v||'').trim().toLowerCase().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/$/,'');
 const matchAdmin=v=>{let h=normIg(v);return ADMINS.find(a=>a.prefix?h.startsWith(a.ig):h===a.ig)};
-let db=JSON.parse(localStorage.getItem(KEY)||'null')||{categories:[{id:'c1',name:'Best Moderator',by:'TWR'},{id:'c2',name:'Best Speaker',by:'TWR'},{id:'c3',name:'Best Room',by:'TWR'},{id:'c4',name:'Rising Voice',by:'TWR'}],candidates:[],votes:[]};
+const SEED=()=>({categories:[{id:'c1',name:'Best Moderator',by:'TWR',group:'main'},{id:'c2',name:'Best Speaker',by:'TWR',group:'main'},{id:'c3',name:'Best Room',by:'TWR',group:'main'},{id:'c4',name:'Rising Voice',by:'TWR',group:'main'},{id:'s1',name:'Best Laugh',by:'TWR',group:'superlatives'},{id:'s2',name:'Most Likely to Keep the Room Lit',by:'TWR',group:'superlatives'},{id:'s3',name:'Most Likely to Go Viral',by:'TWR',group:'superlatives'},{id:'s4',name:'Best Vibe',by:'TWR',group:'superlatives'}],candidates:[],votes:[],superSeeded:true});
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||SEED();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db)), id=()=>Math.random().toString(36).slice(2,9), esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const API='https://twr-awards.services-628.workers.dev';let shared=false;
 const adminCred=()=>({ig:sessionStorage.getItem('twr-admin-ig')||'',pin:sessionStorage.getItem('twr-admin-pin')||''});
@@ -136,7 +142,7 @@ function setShared(ok){shared=ok;let el=document.getElementById('sharedStatus');
 async function loadShared(){try{let r=await fetch(API+'/state',{cache:'no-store'});let j=await r.json();if(!j.ok)throw 0;db=j.db;save();setShared(true);render();return true;}catch(_){setShared(false);return false;}}
 async function apiPost(path,body){let r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let j=await r.json().catch(()=>({ok:false,error:'bad response'}));if(j.db){db=j.db;save();setShared(true);render();}if(!r.ok||!j.ok){let e=new Error(j.error||'request failed');e.server=true;throw e;}return j;}
 async function resetShared(){if(!isAdmin)return alert('Admin only.');if(!confirm('Reset shared ballot to starter categories?'))return;
- try{await apiPost('/admin/import',{...adminCred(),db:{categories:[{id:'c1',name:'Best Moderator',by:'TWR'},{id:'c2',name:'Best Speaker',by:'TWR'},{id:'c3',name:'Best Room',by:'TWR'},{id:'c4',name:'Rising Voice',by:'TWR'}],candidates:[],votes:[]}});}catch(e){alert(e.message);}}
+ try{await apiPost('/admin/import',{...adminCred(),db:SEED()});}catch(e){alert(e.message);}}
 setInterval(()=>{if(!document.hidden)loadShared();},15000);
 function tick(){let d=CLOSE-new Date(),p=Math.max(0,d),u=[[Math.floor(p/864e5),'Days'],[Math.floor(p/36e5)%24,'Hours'],[Math.floor(p/6e4)%60,'Minutes'],[Math.floor(p/1e3)%60,'Seconds']];
 count.innerHTML=u.map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');closeNote.textContent=d>0?'Voting closes December 27, 2026 at 11:59 PM ET · Show December 31, 2026':'Voting is closed — see you December 31, 2026!';}
@@ -153,10 +159,11 @@ function adminLockNow(){isAdmin=false;sessionStorage.removeItem('twr-admin');ses
 function renderAdmin(){adminLock.hidden=isAdmin;adminPanel.hidden=!isAdmin;
 adminList.innerHTML='<b>TWR Admins (IG):</b> '+ADMINS.map(a=>esc(a.name)+' @'+esc(a.ig)+(a.prefix?'…':'')).join(' · ');render();}
 async function addCategory(){if(!isAdmin)return catMsg.textContent='Admin only.';let n=catName.value.trim();if(!n)return catMsg.textContent='Enter a category.';
-try{let j=await apiPost('/admin/category',{...adminCred(),name:n});catName.value='';catMsg.textContent='✅ '+j.msg;return;}
+let g=catGroup.value==='superlatives'?'superlatives':'main';
+try{let j=await apiPost('/admin/category',{...adminCred(),name:n,group:g});catName.value='';catMsg.textContent='✅ '+j.msg;return;}
 catch(e){if(e.server)return catMsg.textContent='❌ '+e.message;}
-if(db.categories.some(c=>c.name.toLowerCase()===n.toLowerCase()))return catMsg.textContent='Category already exists.';
-db.categories.push({id:id(),name:n,by:'Admin (offline)'});save();catName.value='';catMsg.textContent='🟡 Added offline in this browser only — shared backend unreachable.';render();}
+if(db.categories.some(c=>(c.group||'main')===g&&c.name.toLowerCase()===n.toLowerCase()))return catMsg.textContent='Category already exists in that section.';
+db.categories.push({id:id(),name:n,by:'Admin (offline)',group:g});save();catName.value='';catMsg.textContent='🟡 Added offline in this browser only — shared backend unreachable.';render();}
 async function nominate(){let n=nomName.value.trim(),cl=nomClub.value.trim();if(!n||!cl)return nomMsg.textContent='Candidate name + Clubhouse name/link required.';
 if(!db.categories.some(c=>c.id===nomCat.value))return nomMsg.textContent='Pick a category first — admins add categories above.';
 try{let j=await apiPost('/nominate',{cat:nomCat.value,name:n,club:cl,by:nomBy.value.trim(),why:nomWhy.value.trim()});nomName.value=nomClub.value=nomWhy.value='';nomMsg.textContent='✅ '+j.msg;return;}
@@ -180,17 +187,22 @@ async function removeCandidate(cid){if(!isAdmin)return alert('Admin only — unl
 try{await apiPost('/admin/remove-candidate',{...adminCred(),id:cid});return;}catch(e){if(e.server)return alert(e.message);}
 db.candidates=db.candidates.filter(y=>y.id!==cid);db.votes=db.votes.filter(v=>v.candidate!==cid);save();render();}
 const tally=cid=>db.votes.filter(v=>v.candidate===cid).length;
+const grp=c=>c.group==='superlatives'?'superlatives':'main';
+function catOptions(){let m=db.categories.filter(c=>grp(c)==='main'),sp=db.categories.filter(c=>grp(c)==='superlatives');
+return (m.length?`<optgroup label="🏆 Main Awards">${m.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</optgroup>`:'')+(sp.length?`<optgroup label="🌟 Superlatives">${sp.map(c=>`<option value="${c.id}">🌟 ${esc(c.name)}</option>`).join('')}</optgroup>`:'');}
+function ballotCards(cats){return cats.length?cats.map(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
+return `<div class="card"><h3>${grp(c)==='superlatives'?'🌟 ':''}${esc(c.name)}</h3>${cs.length?cs.map(x=>`<p><b>${esc(x.name)}</b> <span class="votes">${tally(x.id)} votes</span><br><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.club)}</a>${x.why?`<br><span class="small">${esc(x.why)}</span>`:''}<br><button onclick="vote('${x.id}','${c.id}')">Vote</button>${isAdmin?` <button class="alt" onclick="removeCandidate('${x.id}')">Remove nominee</button>`:''}</p>`).join(''):'<p class="small">No nominees yet — nominate above.</p>'}${isAdmin?`<p><button class="alt" onclick="removeCategory('${c.id}')">Remove category (Admin)</button></p>`:''}</div>`}).join(''):'<p class="small">No categories in this section yet — admins add them above.</p>';}
 function render(){let keepNom=nomCat.value,keepWin=winCat.value;
-let opts=db.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');nomCat.innerHTML=opts;winCat.innerHTML=opts;
+let opts=catOptions();nomCat.innerHTML=opts;winCat.innerHTML=opts;
 if(db.categories.some(c=>c.id===keepNom))nomCat.value=keepNom;
 if(db.categories.some(c=>c.id===keepWin))winCat.value=keepWin;
-ballot.innerHTML=db.categories.map(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
-return `<div class="card"><h3>${esc(c.name)}</h3>${cs.length?cs.map(x=>`<p><b>${esc(x.name)}</b> <span class="votes">${tally(x.id)} votes</span><br><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.club)}</a>${x.why?`<br><span class="small">${esc(x.why)}</span>`:''}<br><button onclick="vote('${x.id}','${c.id}')">Vote</button>${isAdmin?` <button class="alt" onclick="removeCandidate('${x.id}')">Remove nominee</button>`:''}</p>`).join(''):'<p class="small">No nominees yet — nominate above.</p>'}${isAdmin?`<p><button class="alt" onclick="removeCategory('${c.id}')">Remove category (Admin)</button></p>`:''}</div>`}).join('');
+ballot.innerHTML=ballotCards(db.categories.filter(c=>grp(c)==='main'));
+superBallot.innerHTML=ballotCards(db.categories.filter(c=>grp(c)==='superlatives'));
 renderDashboard();
 renderTrophy();}
 function renderDashboard(){dashLocked.hidden=isAdmin;dashBody.hidden=!isAdmin;if(!isAdmin){results.innerHTML='';dashStats.innerHTML='';return;}
-dashStats.innerHTML=`<div><b>${db.categories.length}</b>Categories</div><div><b>${db.candidates.length}</b>Nominees</div><div><b>${db.votes.length}</b>Total Votes</div><div><b>${new Set(db.votes.map(v=>v.voter.toLowerCase())).size}</b>Voters</div>`;
-results.innerHTML=db.categories.length?db.categories.map(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
+dashStats.innerHTML=`<div><b>${db.categories.length}</b>Categories</div><div><b>${db.categories.filter(c=>grp(c)==='superlatives').length}</b>Superlatives</div><div><b>${db.candidates.length}</b>Nominees</div><div><b>${db.votes.length}</b>Total Votes</div><div><b>${new Set(db.votes.map(v=>v.voter.toLowerCase())).size}</b>Voters</div>`;
+results.innerHTML=db.categories.length?['main','superlatives'].map(g=>{let cats=db.categories.filter(c=>grp(c)===g);if(!cats.length)return '';return `<h3>${g==='superlatives'?'🌟 Superlatives':'🏆 Main Awards'}</h3>`+cats.map(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
 let total=cs.reduce((s,x)=>s+tally(x.id),0),lead=cs[0]&&tally(cs[0].id)>0?cs[0]:null;
 return `<div class="dashCat"><h3>${esc(c.name)}${lead?`<span class="leaderBadge">👑 Leader: ${esc(lead.name)}</span>`:''}</h3>
 <p class="small">${cs.length} nominee${cs.length===1?'':'s'} · ${total} vote${total===1?'':'s'} in this category${c.by?` · added by ${esc(c.by)}`:''}</p>
@@ -199,20 +211,20 @@ ${cs.length?cs.map((x,i)=>{let n=tally(x.id),pct=total?Math.round(n/total*100):0
 <div>Clubhouse: <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.club)}</a></div>
 ${x.by?`<div class="small">Nominated by: ${esc(x.by)}</div>`:''}${x.why?`<div class="small">Why: ${esc(x.why)}</div>`:''}
 <p><button class="alt" onclick="removeCandidate('${x.id}')">Remove nominee</button></p></div>`}).join(''):'<p class="small">No nominees yet in this category.</p>'}
-<p><button class="alt" onclick="removeCategory('${c.id}')">Remove category</button></p></div>`}).join(''):'<p>No categories yet — add one in Admin above.</p>';}
+<p><button class="alt" onclick="removeCategory('${c.id}')">Remove category</button></p></div>`}).join('');}).join(''):'<p>No categories yet — add one in Admin above.</p>';}
 function renderTrophy(){let c=db.categories.find(x=>x.id===winCat.value)||db.categories[0];if(!c)return;
 let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
 winName.textContent=cs[0]?cs[0].name:'Winner Name';winCatName.textContent=c.name;}
 function download(name,text,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 function exportJSON(){if(!isAdmin)return alert('Admin only — unlock above.');download('twr-award-show-data.json',JSON.stringify(db,null,2),'application/json');dashMsg.textContent='✅ JSON exported.';}
 function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
-function exportCSV(){if(!isAdmin)return alert('Admin only — unlock above.');let rows=[['Category','Rank','Nominee','Clubhouse','Clubhouse Link','Nominated By','Why','Votes','Percent']];
+function exportCSV(){if(!isAdmin)return alert('Admin only — unlock above.');let rows=[['Section','Category','Rank','Nominee','Clubhouse','Clubhouse Link','Nominated By','Why','Votes','Percent']];
 db.categories.forEach(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));let total=cs.reduce((s,x)=>s+tally(x.id),0);
-cs.forEach((x,i)=>rows.push([c.name,i+1,x.name,x.club,x.link,x.by||'',x.why||'',tally(x.id),total?Math.round(tally(x.id)/total*100)+'%':'0%']));});
+cs.forEach((x,i)=>rows.push([grp(c)==='superlatives'?'Superlatives':'Main Awards',c.name,i+1,x.name,x.club,x.link,x.by||'',x.why||'',tally(x.id),total?Math.round(tally(x.id)/total*100)+'%':'0%']));});
 download('twr-results.csv',rows.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv');dashMsg.textContent='✅ CSV exported.';}
 function summaryText(){let lines=['🏆 TWR Award Show — Admin Results','Voting closes Dec 27, 2026 11:59 PM ET · Show Dec 31, 2026',`${db.categories.length} categories · ${db.candidates.length} nominees · ${db.votes.length} votes`,''];
 db.categories.forEach(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));let total=cs.reduce((s,x)=>s+tally(x.id),0);
-lines.push('## '+c.name);if(!cs.length)lines.push('No nominees yet.');
+lines.push('## '+(grp(c)==='superlatives'?'🌟 Superlatives — ':'🏆 Main — ')+c.name);if(!cs.length)lines.push('No nominees yet.');
 cs.forEach((x,i)=>lines.push(`${i+1}. ${x.name}${i===0&&tally(x.id)>0?' 👑':''} — ${tally(x.id)} votes (${total?Math.round(tally(x.id)/total*100):0}%) — ${x.link}`));lines.push('');});
 return lines.join('\n');}
 async function copySummary(){if(!isAdmin)return alert('Admin only — unlock above.');try{await navigator.clipboard.writeText(summaryText());dashMsg.textContent='✅ Results summary copied — paste it anywhere.';}catch(_){prompt('Copy results summary:',summaryText());}}

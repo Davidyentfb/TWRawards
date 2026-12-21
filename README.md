@@ -10,6 +10,11 @@ Live: https://davidyentfb.github.io/TWRawards/ · Show **December 31, 2026** · 
 Admin unlock = exact IG handle + shared admin PIN (from Chief, same for all admins).
 Only admins make/remove categories and nominees. Public nominates + votes.
 
+## Sections
+- 🏆 Main Awards and 🌟 Superlatives (separate section; category `group` = `main` | `superlatives`)
+- Seeded superlatives (admin-editable/removable): Best Laugh, Most Likely to Keep the Room Lit, Most Likely to Go Viral, Best Vibe
+- Admin adds categories to either section (Admin → section picker); nominate/vote/results/trophy work the same in both
+
 ## Admin Results Dashboard
 Unlock Admin → 📊 View Admin Results: totals (categories/nominees/votes/voters),
 per-category ranked nominees with Clubhouse links, nominated-by, why, vote counts + %,
