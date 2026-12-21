@@ -1,23 +1,35 @@
 # TWR — The Waiting Room Award Show
 
-GitHub Pages-ready static app. Show: **December 31, 2026**.
+Live: https://davidyentfb.github.io/TWRawards/ · Show **December 31, 2026** · Voting closes **Dec 27, 2026 11:59 PM ET**
 
-## Features
-- Admin only: make categories (PIN/passcode gate; first unlock on a browser sets PIN, stored as SHA-256 hash in localStorage)
-- Public: nominate + vote only
-- Nominate a candidate with Clubhouse name or profile link
-- Main ballot voting (one vote per category per Clubhouse name)
-- Countdown clock to voting close (**Dec 27, 2026, 11:59 PM ET**); show Dec 31, 2026
-- Digital TWR trophy (TWR only) with winner name engraved from vote leader; print/save
-- Results/admin, export/import JSON, localStorage persistence
+## Admins (by Instagram name, not Clubhouse)
+@chucktallstar, @courtney._michelle._, @redbone_beauty143, @goddesslynn_, @lannie_love00,
+@melanie_weitz, @nilescambridge, @ocshotit, @choppskeeno, @smurfydagrxxt,
+@thewaitingroomqrew, @officialtrustfundbaby (Chief)
 
-## Run / Deploy
-Open `index.html`, or GitHub Pages: Settings → Pages → Deploy from branch `main` / root. Repo: https://github.com/Davidyentfb/twr-waiting-room-award-show
-Live URL will be `https://davidyentfb.github.io/twr-waiting-room-award-show/`
+Admin unlock = exact IG handle + shared admin PIN (from Chief, same for all admins).
+Only admins make/remove categories and nominees. Public nominates + votes.
 
-## Shared voting note
-Static/localStorage = each browser keeps its own ballot. Export/import JSON merges manually.
-For one shared public ballot, add a backend (Supabase/Firebase/Cloudflare Worker + KV) and point
-the vote/nomination calls to it — UI and data model (`categories`, `candidates`, `votes`) stay the same.
+## Admin Results Dashboard
+Unlock Admin → 📊 View Admin Results: totals (categories/nominees/votes/voters),
+per-category ranked nominees with Clubhouse links, nominated-by, why, vote counts + %,
+👑 leader, remove nominee/category, Export JSON/CSV, Copy Results Summary, Import JSON.
 
-A Muse artifact version (`twr-waiting-room-award-show`) was also built separately.
+## Shared backend (all admins see the same submissions)
+Cloudflare Worker + KV (free tier) in `backend/`:
+- Worker `twr-awards` → https://twr-awards.services-628.workers.dev
+- KV namespace `TWR_AWARDS`, binding `TWR`, single key `state:v1`
+- `GET /state` public · `POST /nominate` · `POST /vote` (one per category, revote moves)
+- `POST /admin/verify|category|remove-category|remove-candidate|import` (IG + PIN secret `ADMIN_PIN`)
+- Site polls shared state every 15s; status line shows 🟢 shared live / 🟡 offline fallback
+
+Deploy: `python3 backend/deploy.py` (uses Muse Cloudflare connector credential;
+ADMIN_PIN from `~/.nami-secrets/twr-admin-pin.txt`, never committed).
+If the API token is rejected, deploy in Cloudflare dashboard (services@djbey.com):
+Workers → Create `twr-awards` → paste `backend/src/worker.js` → bind KV `TWR`
+(create namespace `TWR_AWARDS`) → add secret `ADMIN_PIN` → Deploy.
+
+Caveat: typed IG handle is not Instagram-login verified; PIN is the real gate. KV is
+eventually consistent / last-write-wins on simultaneous writes — fine at this scale.
+
+Muse artifact version: `twr-waiting-room-award-show` (shared ballot in Muse).

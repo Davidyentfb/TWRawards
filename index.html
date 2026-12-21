@@ -84,7 +84,7 @@ header{padding:26px 14px 10px}
 <div id="adminLock"><input id="adminIg" placeholder="Your Instagram handle (e.g. @chucktallstar)">
 <input id="adminPin" type="password" inputmode="numeric" placeholder="Admin PIN / passcode">
 <button onclick="adminUnlock()">Unlock Admin</button> <span id="adminMsg"></span>
-<p class="small">First unlock on this browser sets the admin PIN. Keep it private.</p></div>
+<p class="small">Use the shared admin PIN from Chief. Same PIN for all admins, every browser.</p></div>
 <div id="adminPanel" hidden>
 <input id="catName" placeholder="Category people should vote on (e.g. Best Moderator)">
 <button onclick="addCategory()">Add Category</button> <span id="catMsg"></span>
@@ -119,48 +119,65 @@ header{padding:26px 14px 10px}
 <button class="alt" onclick="exportCSV()">Export CSV</button>
 <button class="alt" onclick="copySummary()">Copy Results Summary</button>
 <label class="alt" style="padding:12px 18px;border:1px solid var(--teal);border-radius:999px;cursor:pointer">Import JSON<input type="file" accept=".json" hidden onchange="importJSON(event)"></label>
-<button class="alt" onclick="if(confirm('Reset all TWR data in this browser?')){localStorage.removeItem(KEY);location.reload()}">Reset Data</button></div>
+<button class="alt" onclick="resetShared()">Reset Data</button></div>
 <p class="small" id="dashMsg"></p></div>
-<p class="small">Note: this GitHub site saves ballots in each browser (localStorage), so this dashboard shows nominations/votes made in this browser or imported by JSON. The Muse app ballot is shared.</p></section>
+<p class="small"><span id="sharedStatus">Connecting to shared ballot…</span> All admins see the same categories, nominations and votes.</p></section>
 </main>
 <script>
 const KEY='twr-award-show-v1', CLOSE=new Date('2026-12-27T23:59:59-05:00'); let isAdmin=sessionStorage.getItem('twr-admin')==='1';
-const ADMINS=[{ig:'chucktallstar',name:'Chuck'},{ig:'courtney._michelle._',name:'Courtney'},{ig:'redbone_beauty143',name:"Dorjee' J Red"},{ig:'goddesslynn_',name:'goddesslynn_'},{ig:'lannie_love00',name:'Lannie Love'},{ig:'melanie_weitz',name:'Melanie Weitz'},{ig:'nilescambridge',name:'Niles'},{ig:'ocshotit',name:'OcShotIt'},{ig:'choppskeeno',name:'Skeeno'},{ig:'smurfydagrxxt',name:'Smurf'},{ig:'thewaitingroomqrew',name:'TheWaitingRoomQrew (Admin)'}];
+const ADMINS=[{ig:'chucktallstar',name:'Chuck'},{ig:'courtney._michelle._',name:'Courtney'},{ig:'redbone_beauty143',name:"Dorjee' J Red"},{ig:'goddesslynn_',name:'goddesslynn_'},{ig:'lannie_love00',name:'Lannie Love'},{ig:'melanie_weitz',name:'Melanie Weitz'},{ig:'nilescambridge',name:'Niles'},{ig:'ocshotit',name:'OcShotIt'},{ig:'choppskeeno',name:'Skeeno'},{ig:'smurfydagrxxt',name:'Smurf'},{ig:'thewaitingroomqrew',name:'TheWaitingRoomQrew (Admin)'},{ig:'officialtrustfundbaby',name:'Chief'}];
 const normIg=v=>String(v||'').trim().toLowerCase().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/$/,'');
 const matchAdmin=v=>{let h=normIg(v);return ADMINS.find(a=>a.prefix?h.startsWith(a.ig):h===a.ig)};
 let db=JSON.parse(localStorage.getItem(KEY)||'null')||{categories:[{id:'c1',name:'Best Moderator',by:'TWR'},{id:'c2',name:'Best Speaker',by:'TWR'},{id:'c3',name:'Best Room',by:'TWR'},{id:'c4',name:'Rising Voice',by:'TWR'}],candidates:[],votes:[]};
 const save=()=>localStorage.setItem(KEY,JSON.stringify(db)), id=()=>Math.random().toString(36).slice(2,9), esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API='https://twr-awards.services-628.workers.dev';let shared=false;
+const adminCred=()=>({ig:sessionStorage.getItem('twr-admin-ig')||'',pin:sessionStorage.getItem('twr-admin-pin')||''});
+function setShared(ok){shared=ok;let el=document.getElementById('sharedStatus');if(el)el.textContent=ok?'🟢 Shared ballot LIVE —':'🟡 Shared ballot offline — showing this browser copy;';}
+async function loadShared(){try{let r=await fetch(API+'/state',{cache:'no-store'});let j=await r.json();if(!j.ok)throw 0;db=j.db;save();setShared(true);render();return true;}catch(_){setShared(false);return false;}}
+async function apiPost(path,body){let r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let j=await r.json().catch(()=>({ok:false,error:'bad response'}));if(j.db){db=j.db;save();setShared(true);render();}if(!r.ok||!j.ok){let e=new Error(j.error||'request failed');e.server=true;throw e;}return j;}
+async function resetShared(){if(!isAdmin)return alert('Admin only.');if(!confirm('Reset shared ballot to starter categories?'))return;
+ try{await apiPost('/admin/import',{...adminCred(),db:{categories:[{id:'c1',name:'Best Moderator',by:'TWR'},{id:'c2',name:'Best Speaker',by:'TWR'},{id:'c3',name:'Best Room',by:'TWR'},{id:'c4',name:'Rising Voice',by:'TWR'}],candidates:[],votes:[]}});}catch(e){alert(e.message);}}
+setInterval(()=>{if(!document.hidden)loadShared();},15000);
 function tick(){let d=CLOSE-new Date(),p=Math.max(0,d),u=[[Math.floor(p/864e5),'Days'],[Math.floor(p/36e5)%24,'Hours'],[Math.floor(p/6e4)%60,'Minutes'],[Math.floor(p/1e3)%60,'Seconds']];
 count.innerHTML=u.map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');closeNote.textContent=d>0?'Voting closes December 27, 2026 at 11:59 PM ET · Show December 31, 2026':'Voting is closed — see you December 31, 2026!';}
 setInterval(tick,1000);tick();
 async function pinHash(v){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('twr:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function adminUnlock(){let a=matchAdmin(adminIg.value);if(!a)return adminMsg.textContent='❌ That IG handle is not on the admin list. Admin is based on IG name, not Clubhouse name.';
-let v=adminPin.value.trim();if(v.length<4)return adminMsg.textContent='PIN must be 4+ characters.';
-let h=await pinHash(v),saved=localStorage.getItem('twr-admin-pin');
-if(!saved){localStorage.setItem('twr-admin-pin',h);adminMsg.textContent='✅ Admin PIN set.';}
-else if(h!==saved)return adminMsg.textContent='❌ Wrong PIN.';
-isAdmin=true;sessionStorage.setItem('twr-admin','1');sessionStorage.setItem('twr-admin-ig',normIg(adminIg.value));adminPin.value='';adminMsg.textContent='✅ Welcome, '+a.name+' (@'+normIg(adminIg.value)+')';renderAdmin();}
-function adminLockNow(){isAdmin=false;sessionStorage.removeItem('twr-admin');renderAdmin();}
+let v=adminPin.value.trim();if(v.length<4)return adminMsg.textContent='Enter the shared admin PIN from Chief.';
+try{await apiPost('/admin/verify',{ig:normIg(adminIg.value),pin:v});}
+catch(e){if(e.server)return adminMsg.textContent='❌ '+e.message;
+ let h=await pinHash(v),saved=localStorage.getItem('twr-admin-pin');
+ if(!saved)localStorage.setItem('twr-admin-pin',h);else if(h!==saved)return adminMsg.textContent='❌ Wrong PIN (offline check).';}
+isAdmin=true;sessionStorage.setItem('twr-admin','1');sessionStorage.setItem('twr-admin-ig',normIg(adminIg.value));sessionStorage.setItem('twr-admin-pin',v);adminPin.value='';adminMsg.textContent='✅ Welcome, '+a.name+' (@'+normIg(adminIg.value)+')';renderAdmin();loadShared();}
+function adminLockNow(){isAdmin=false;sessionStorage.removeItem('twr-admin');sessionStorage.removeItem('twr-admin-pin');renderAdmin();}
 function renderAdmin(){adminLock.hidden=isAdmin;adminPanel.hidden=!isAdmin;
 adminList.innerHTML='<b>TWR Admins (IG):</b> '+ADMINS.map(a=>esc(a.name)+' @'+esc(a.ig)+(a.prefix?'…':'')).join(' · ');render();}
-function addCategory(){if(!isAdmin)return catMsg.textContent='Admin only.';let n=catName.value.trim();if(!n)return catMsg.textContent='Enter a category.';
+async function addCategory(){if(!isAdmin)return catMsg.textContent='Admin only.';let n=catName.value.trim();if(!n)return catMsg.textContent='Enter a category.';
+try{let j=await apiPost('/admin/category',{...adminCred(),name:n});catName.value='';catMsg.textContent='✅ '+j.msg;return;}
+catch(e){if(e.server)return catMsg.textContent='❌ '+e.message;}
 if(db.categories.some(c=>c.name.toLowerCase()===n.toLowerCase()))return catMsg.textContent='Category already exists.';
-db.categories.push({id:id(),name:n,by:'Admin'});save();catName.value='';catMsg.textContent='✅ Category added — now nominate candidates!';render();}
-function nominate(){let n=nomName.value.trim(),cl=nomClub.value.trim();if(!n||!cl)return nomMsg.textContent='Candidate name + Clubhouse name/link required.';
+db.categories.push({id:id(),name:n,by:'Admin (offline)'});save();catName.value='';catMsg.textContent='🟡 Added offline in this browser only — shared backend unreachable.';render();}
+async function nominate(){let n=nomName.value.trim(),cl=nomClub.value.trim();if(!n||!cl)return nomMsg.textContent='Candidate name + Clubhouse name/link required.';
 if(!db.categories.some(c=>c.id===nomCat.value))return nomMsg.textContent='Pick a category first — admins add categories above.';
+try{let j=await apiPost('/nominate',{cat:nomCat.value,name:n,club:cl,by:nomBy.value.trim(),why:nomWhy.value.trim()});nomName.value=nomClub.value=nomWhy.value='';nomMsg.textContent='✅ '+j.msg;return;}
+catch(e){if(e.server)return nomMsg.textContent='❌ '+e.message;}
 if(db.candidates.some(x=>x.cat===nomCat.value&&(x.name.toLowerCase()===n.toLowerCase()||x.club.toLowerCase()===cl.toLowerCase())))return nomMsg.textContent='That candidate is already nominated in this category.';
 let link=/^https?:\/\//i.test(cl)?cl:'https://www.clubhouse.com/@'+cl.replace(/^@/,'').replace(/\s+/g,'');
-db.candidates.push({id:id(),cat:nomCat.value,name:n,club:cl,link,by:nomBy.value.trim(),why:nomWhy.value.trim()});save();nomName.value=nomClub.value=nomWhy.value='';nomMsg.textContent='✅ Nomination submitted!';render();}
-function vote(cid,cat){let v=voter.value.trim();if(!v)return alert('Enter your Clubhouse name first.');
+db.candidates.push({id:id(),cat:nomCat.value,name:n,club:cl,link,by:nomBy.value.trim(),why:nomWhy.value.trim()});save();nomName.value=nomClub.value=nomWhy.value='';nomMsg.textContent='🟡 Submitted offline in this browser only.';render();}
+async function vote(cid,cat){let v=voter.value.trim();if(!v)return alert('Enter your Clubhouse name first.');
 if(new Date()>CLOSE)return alert('Voting closed Dec 27, 2026 at 11:59 PM ET.');
+try{let j=await apiPost('/vote',{voter:v,candidate:cid,cat});alert(j.msg);return;}
+catch(e){if(e.server)return alert(e.message);}
 let prior=db.votes.find(x=>x.voter.toLowerCase()===v.toLowerCase()&&x.cat===cat);
 if(prior&&prior.candidate===cid)return alert('That is already your pick in this category.');
-if(prior){prior.candidate=cid;prior.at=new Date().toISOString();alert('Vote moved — one vote per category.');}
+if(prior){prior.candidate=cid;prior.at=new Date().toISOString();alert('Vote moved offline — one vote per category.');}
 else db.votes.push({voter:v,candidate:cid,cat,at:new Date().toISOString()});
 save();render();}
-function removeCategory(cid){if(!isAdmin)return alert('Admin only — unlock above.');let c=db.categories.find(x=>x.id===cid);if(!c||!confirm('Remove category "'+c.name+'" with its nominees and votes?'))return;
+async function removeCategory(cid){if(!isAdmin)return alert('Admin only — unlock above.');let c=db.categories.find(x=>x.id===cid);if(!c||!confirm('Remove category "'+c.name+'" with its nominees and votes?'))return;
+try{await apiPost('/admin/remove-category',{...adminCred(),id:cid});return;}catch(e){if(e.server)return alert(e.message);}
 db.categories=db.categories.filter(x=>x.id!==cid);db.candidates=db.candidates.filter(x=>x.cat!==cid);db.votes=db.votes.filter(x=>x.cat!==cid);save();render();}
-function removeCandidate(cid){if(!isAdmin)return alert('Admin only — unlock above.');let x=db.candidates.find(y=>y.id===cid);if(!x||!confirm('Remove nominee "'+x.name+'" and their votes?'))return;
+async function removeCandidate(cid){if(!isAdmin)return alert('Admin only — unlock above.');let x=db.candidates.find(y=>y.id===cid);if(!x||!confirm('Remove nominee "'+x.name+'" and their votes?'))return;
+try{await apiPost('/admin/remove-candidate',{...adminCred(),id:cid});return;}catch(e){if(e.server)return alert(e.message);}
 db.candidates=db.candidates.filter(y=>y.id!==cid);db.votes=db.votes.filter(v=>v.candidate!==cid);save();render();}
 const tally=cid=>db.votes.filter(v=>v.candidate===cid).length;
 function render(){let keepNom=nomCat.value,keepWin=winCat.value;
@@ -201,8 +218,8 @@ return lines.join('\n');}
 async function copySummary(){if(!isAdmin)return alert('Admin only — unlock above.');try{await navigator.clipboard.writeText(summaryText());dashMsg.textContent='✅ Results summary copied — paste it anywhere.';}catch(_){prompt('Copy results summary:',summaryText());}}
 function importJSON(e){if(!isAdmin)return alert('Admin only — unlock above.');let f=e.target.files[0];if(!f)return;f.text().then(t=>{let d;try{d=JSON.parse(t);}catch(_){return alert('Import failed — not valid JSON.');}
 if(!d||!Array.isArray(d.categories)||!Array.isArray(d.candidates)||!Array.isArray(d.votes))return alert('Import failed — file is missing categories/candidates/votes.');
-db=d;save();render();alert('Imported ✅')}).catch(()=>alert('Import failed — could not read file.'));}
-renderAdmin();render();
+apiPost('/admin/import',{...adminCred(),db:d}).then(()=>alert('Imported to shared ballot ✅')).catch(e=>{if(e.server)return alert(e.message);db=d;save();render();alert('Imported offline only 🟡')})}).catch(()=>alert('Import failed — could not read file.'));}
+renderAdmin();render();loadShared();
 /* New Year's fireworks + confetti + gold sparkles (reduced-motion safe) */
 (function(){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)return;
 for(let i=0;i<26;i++){let sp=document.createElement('span');sp.className='sparkle';sp.textContent='✦';

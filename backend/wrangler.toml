@@ -1,0 +1,12 @@
+name = "twr-awards"
+main = "src/worker.js"
+compatibility_date = "2026-12-20"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "TWR"
+# deploy.py creates/reuses namespace titled TWR_AWARDS and binds it by id via API.
+# For wrangler CLI deploy, paste that id here first.
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Secret, never in file: ADMIN_PIN (shared admin PIN, Chief shares with admins)
