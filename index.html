@@ -49,9 +49,24 @@ button{background:linear-gradient(90deg,var(--orange),var(--magenta));color:#fff
 .heroTrophy{width:min(280px,72vw)}
 .trophyImg{width:min(340px,84vw)}
 @media(prefers-reduced-motion:reduce){.heroBanner,.logo.premium{animation:none!important}}
+
+/* Urgent hero: trophy up top, right neon colors */
+header{padding:26px 14px 10px}
+.hero{max-width:1180px;margin:auto;display:grid;grid-template-columns:minmax(220px,340px) 1fr minmax(220px,340px);align-items:center;gap:22px;padding:22px;border-radius:30px;border:2px solid rgba(0,217,255,.7);background:radial-gradient(520px 320px at 12% 20%,rgba(0,245,212,.34),transparent 62%),radial-gradient(560px 340px at 88% 18%,rgba(255,46,166,.34),transparent 62%),radial-gradient(620px 380px at 50% 115%,rgba(255,123,0,.32),transparent 62%),linear-gradient(160deg,#07142e,#050914 58%,#160a2a);box-shadow:0 0 0 3px rgba(255,46,166,.45),0 28px 80px rgba(0,217,255,.28)}
+.heroTrophyTop{width:100%;height:min(560px,72vh);object-fit:cover;object-position:center 28%;border-radius:24px;border:3px solid var(--orange);box-shadow:0 0 0 4px rgba(0,245,212,.5),0 22px 60px rgba(255,46,166,.5);animation:floaty 5s ease-in-out infinite}
+.heroBannerSide{width:100%;height:min(560px,72vh);object-fit:cover;border-radius:24px;border:3px solid var(--cyan);box-shadow:0 0 0 4px rgba(255,123,0,.45),0 22px 60px rgba(0,217,255,.42)}
+.heroText .logo.premium{width:min(240px,56vw);margin-bottom:14px}
+.heroText h1{font-size:clamp(64px,10vw,118px);line-height:.95}
+@media(max-width:820px){.hero{grid-template-columns:1fr;padding:16px}.heroTrophyTop{order:-1;height:min(520px,68vh)}.heroBannerSide{display:none}.heroText{order:0}}
+@media(prefers-reduced-motion:reduce){.heroTrophyTop{animation:none!important}}
 </style></head><body>
-<canvas id="fx" aria-hidden="true"></canvas><header><img class="heroBanner" src="assets/twr-hero-banner.svg" alt="TWR Award Show hero banner — logo and luxury neon trophy, New Year's Eve December 31 2026"><img class="logo premium" src="assets/twr-logo.svg" alt="TWR The Waiting Room logo"><div class="sub">The Waiting Room Presents</div><h1>TWR</h1><div class="sub">Award Show · December 31, 2026</div>
-<img class="heroTrophy" src="assets/twr-trophy.svg" alt="Digital TWR trophy — The Waiting Room Award Show"><div class="nye">✨ New Year's Eve · December 31, 2026 ✨</div><div class="count" id="count"></div><p id="closeNote"></p></header>
+<canvas id="fx" aria-hidden="true"></canvas><header><div class="hero">
+<img class="heroTrophyTop" src="assets/twr-trophy.svg" alt="Luxury neon TWR trophy">
+<div class="heroText"><img class="logo premium" src="assets/twr-logo.svg" alt="TWR The Waiting Room logo">
+<div class="sub">The Waiting Room Presents</div><h1>TWR</h1><div class="sub">Award Show · December 31, 2026</div>
+<div class="nye">✨ New Year's Eve · Voting closes Dec 27 ✨</div></div>
+<img class="heroBannerSide" src="assets/twr-hero-banner.svg" alt="TWR Award Show hero banner">
+</div><div class="count" id="count"></div><p id="closeNote"></p></header>
 <main>
 <section><h2>🔐 Admin — Categories</h2>
 <p class="small"><b>Admin access is based on your Instagram (IG) name — not your Clubhouse name.</b> Only admins on the list below can make categories. Public can nominate and vote below.</p>
