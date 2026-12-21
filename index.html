@@ -41,8 +41,16 @@ button{background:linear-gradient(90deg,var(--orange),var(--magenta));color:#fff
 .card{border-color:rgba(0,245,212,.4)} a{color:var(--cyan)} .votes{color:var(--orange)}
 .plate{background:linear-gradient(90deg,var(--teal),var(--cyan),var(--magenta),var(--orange));color:#06101f}
 .sparkle{color:var(--cyan);text-shadow:0 0 12px var(--magenta)}
+
+/* Premium logo + hero banner + luxury neon trophy */
+.heroBanner{display:block;width:min(1080px,96vw);margin:0 auto 26px;border-radius:26px;border:2px solid var(--cyan);box-shadow:0 0 0 3px rgba(255,46,166,.55),0 24px 70px rgba(0,217,255,.35),0 18px 50px rgba(255,123,0,.28);animation:bannerGlow 4s ease-in-out infinite alternate}
+@keyframes bannerGlow{from{box-shadow:0 0 0 3px rgba(255,46,166,.45),0 18px 50px rgba(0,217,255,.25)}to{box-shadow:0 0 0 3px rgba(0,245,212,.7),0 24px 80px rgba(255,46,166,.5)}}
+.logo.premium{width:min(300px,68vw);border:4px solid transparent;background:linear-gradient(#050914,#050914) padding-box,conic-gradient(from 0deg,var(--teal),var(--cyan),var(--magenta),var(--orange),var(--teal)) border-box;box-shadow:0 0 0 6px rgba(0,217,255,.25),0 0 60px rgba(255,46,166,.65),0 24px 60px rgba(0,0,0,.7)}
+.heroTrophy{width:min(280px,72vw)}
+.trophyImg{width:min(340px,84vw)}
+@media(prefers-reduced-motion:reduce){.heroBanner,.logo.premium{animation:none!important}}
 </style></head><body>
-<canvas id="fx" aria-hidden="true"></canvas><header><img class="logo" src="assets/twr-logo.svg" alt="TWR The Waiting Room logo"><div class="sub">The Waiting Room Presents</div><h1>TWR</h1><div class="sub">Award Show · December 31, 2026</div>
+<canvas id="fx" aria-hidden="true"></canvas><header><img class="heroBanner" src="assets/twr-hero-banner.svg" alt="TWR Award Show hero banner — logo and luxury neon trophy, New Year's Eve December 31 2026"><img class="logo premium" src="assets/twr-logo.svg" alt="TWR The Waiting Room logo"><div class="sub">The Waiting Room Presents</div><h1>TWR</h1><div class="sub">Award Show · December 31, 2026</div>
 <img class="heroTrophy" src="assets/twr-trophy.svg" alt="Digital TWR trophy — The Waiting Room Award Show"><div class="nye">✨ New Year's Eve · December 31, 2026 ✨</div><div class="count" id="count"></div><p id="closeNote"></p></header>
 <main>
 <section><h2>🔐 Admin — Categories</h2>
