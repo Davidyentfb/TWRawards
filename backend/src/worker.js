@@ -29,7 +29,7 @@ export default {async fetch(req,env){
  if(JSON.stringify(b).length>200000)return json({ok:false,error:'too large'},413);
  let db=await load(env);
  const done=async(msg)=>{await save(env,db);return json({ok:true,msg,db});};
- if(url.pathname==='/admin/verify')return isAdmin(env,b)?json({ok:true,ig:normIg(b.ig)}):json({ok:false,error:'IG handle or PIN not accepted. Admin is by Instagram name, not Clubhouse name.'},403);
+ if(url.pathname==='/admin/verify'){if(!ADMINS.includes(normIg(b.ig)))return json({ok:false,error:'That IG handle is not on the admin list. Admin is by Instagram name, not Clubhouse name.'},403);return isAdmin(env,b)?json({ok:true,ig:normIg(b.ig)}):json({ok:false,error:'Wrong PIN — use the shared admin PIN from Chief.'},403);}
  if(url.pathname.startsWith('/admin/')&&!isAdmin(env,b))return json({ok:false,error:'admin only'},403);
  if(url.pathname==='/admin/category'){let n=clean(b.name,120);if(!n)return json({ok:false,error:'Enter a category.'},400);
   let g=b.group==='superlatives'?'superlatives':'main';

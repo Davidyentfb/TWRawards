@@ -81,9 +81,9 @@ header{padding:26px 14px 10px}
 <section><h2>🔐 Admin — Categories</h2>
 <p class="small"><b>Admin access is based on your Instagram (IG) name — not your Clubhouse name.</b> Only admins on the list below can make categories. Public can nominate and vote below.</p>
 <div id="adminList" class="small"></div>
-<div id="adminLock"><input id="adminIg" placeholder="Your Instagram handle (e.g. @chucktallstar)">
-<input id="adminPin" type="password" inputmode="numeric" placeholder="Admin PIN / passcode">
-<button onclick="adminUnlock()">Unlock Admin</button> <span id="adminMsg"></span>
+<div id="adminLock"><input id="adminIg" autocomplete="off" autocapitalize="none" placeholder="Your Instagram handle (e.g. @chucktallstar)">
+<input id="adminPin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')adminUnlock()" placeholder="Admin PIN / passcode">
+<button type="button" onclick="adminUnlock()">Unlock Admin</button> <span id="adminMsg"></span>
 <p class="small">Use the shared admin PIN from Chief. Same PIN for all admins, every browser.</p></div>
 <div id="adminPanel" hidden>
 <select id="catGroup"><option value="main">Main Awards</option><option value="superlatives">🌟 Superlatives</option></select>
@@ -150,12 +150,11 @@ setInterval(tick,1000);tick();
 async function pinHash(v){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('twr:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function adminUnlock(){let a=matchAdmin(adminIg.value);if(!a)return adminMsg.textContent='❌ That IG handle is not on the admin list. Admin is based on IG name, not Clubhouse name.';
 let v=adminPin.value.trim();if(v.length<4)return adminMsg.textContent='Enter the shared admin PIN from Chief.';
+localStorage.removeItem('twr-admin-pin');
 try{await apiPost('/admin/verify',{ig:normIg(adminIg.value),pin:v});}
-catch(e){if(e.server)return adminMsg.textContent='❌ '+e.message;
- let h=await pinHash(v),saved=localStorage.getItem('twr-admin-pin');
- if(!saved)localStorage.setItem('twr-admin-pin',h);else if(h!==saved)return adminMsg.textContent='❌ Wrong PIN (offline check).';}
+catch(e){return adminMsg.textContent='❌ '+(e.server?e.message:'Could not reach shared ballot — check connection and tap Unlock again.');}
 isAdmin=true;sessionStorage.setItem('twr-admin','1');sessionStorage.setItem('twr-admin-ig',normIg(adminIg.value));sessionStorage.setItem('twr-admin-pin',v);adminPin.value='';adminMsg.textContent='✅ Welcome, '+a.name+' (@'+normIg(adminIg.value)+')';renderAdmin();loadShared();}
-function adminLockNow(){isAdmin=false;sessionStorage.removeItem('twr-admin');sessionStorage.removeItem('twr-admin-pin');renderAdmin();}
+function adminLockNow(){isAdmin=false;sessionStorage.removeItem('twr-admin');sessionStorage.removeItem('twr-admin-ig');sessionStorage.removeItem('twr-admin-pin');localStorage.removeItem('twr-admin-pin');adminPin.value='';renderAdmin();}
 function renderAdmin(){adminLock.hidden=isAdmin;adminPanel.hidden=!isAdmin;
 adminList.innerHTML='<b>TWR Admins (IG):</b> '+ADMINS.map(a=>esc(a.name)+' @'+esc(a.ig)+(a.prefix?'…':'')).join(' · ');render();}
 async function addCategory(){if(!isAdmin)return catMsg.textContent='Admin only.';let n=catName.value.trim();if(!n)return catMsg.textContent='Enter a category.';
