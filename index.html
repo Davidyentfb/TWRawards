@@ -124,21 +124,33 @@ else if(h!==saved)return adminMsg.textContent='❌ Wrong PIN.';
 isAdmin=true;sessionStorage.setItem('twr-admin','1');sessionStorage.setItem('twr-admin-ig',normIg(adminIg.value));adminPin.value='';adminMsg.textContent='✅ Welcome, '+a.name+' (@'+normIg(adminIg.value)+')';renderAdmin();}
 function adminLockNow(){isAdmin=false;sessionStorage.removeItem('twr-admin');renderAdmin();}
 function renderAdmin(){adminLock.hidden=isAdmin;adminPanel.hidden=!isAdmin;
-adminList.innerHTML='<b>TWR Admins (IG):</b> '+ADMINS.map(a=>esc(a.name)+' @'+esc(a.ig)+(a.prefix?'…':'')).join(' · ');}
+adminList.innerHTML='<b>TWR Admins (IG):</b> '+ADMINS.map(a=>esc(a.name)+' @'+esc(a.ig)+(a.prefix?'…':'')).join(' · ');render();}
 function addCategory(){if(!isAdmin)return catMsg.textContent='Admin only.';let n=catName.value.trim();if(!n)return catMsg.textContent='Enter a category.';
 if(db.categories.some(c=>c.name.toLowerCase()===n.toLowerCase()))return catMsg.textContent='Category already exists.';
 db.categories.push({id:id(),name:n,by:'Admin'});save();catName.value='';catMsg.textContent='✅ Category added — now nominate candidates!';render();}
 function nominate(){let n=nomName.value.trim(),cl=nomClub.value.trim();if(!n||!cl)return nomMsg.textContent='Candidate name + Clubhouse name/link required.';
-let link=cl.startsWith('http')?cl:'https://www.clubhouse.com/@'+cl.replace(/^@/,'');
+if(!db.categories.some(c=>c.id===nomCat.value))return nomMsg.textContent='Pick a category first — admins add categories above.';
+if(db.candidates.some(x=>x.cat===nomCat.value&&(x.name.toLowerCase()===n.toLowerCase()||x.club.toLowerCase()===cl.toLowerCase())))return nomMsg.textContent='That candidate is already nominated in this category.';
+let link=/^https?:\/\//i.test(cl)?cl:'https://www.clubhouse.com/@'+cl.replace(/^@/,'').replace(/\s+/g,'');
 db.candidates.push({id:id(),cat:nomCat.value,name:n,club:cl,link,by:nomBy.value.trim(),why:nomWhy.value.trim()});save();nomName.value=nomClub.value=nomWhy.value='';nomMsg.textContent='✅ Nomination submitted!';render();}
 function vote(cid,cat){let v=voter.value.trim();if(!v)return alert('Enter your Clubhouse name first.');
 if(new Date()>CLOSE)return alert('Voting closed Dec 27, 2026 at 11:59 PM ET.');
-if(db.votes.some(x=>x.voter.toLowerCase()===v.toLowerCase()&&x.cat===cat))return alert('You already voted in this category.');
-db.votes.push({voter:v,candidate:cid,cat,at:new Date().toISOString()});save();render();}
+let prior=db.votes.find(x=>x.voter.toLowerCase()===v.toLowerCase()&&x.cat===cat);
+if(prior&&prior.candidate===cid)return alert('That is already your pick in this category.');
+if(prior){prior.candidate=cid;prior.at=new Date().toISOString();alert('Vote moved — one vote per category.');}
+else db.votes.push({voter:v,candidate:cid,cat,at:new Date().toISOString()});
+save();render();}
+function removeCategory(cid){if(!isAdmin)return alert('Admin only — unlock above.');let c=db.categories.find(x=>x.id===cid);if(!c||!confirm('Remove category "'+c.name+'" with its nominees and votes?'))return;
+db.categories=db.categories.filter(x=>x.id!==cid);db.candidates=db.candidates.filter(x=>x.cat!==cid);db.votes=db.votes.filter(x=>x.cat!==cid);save();render();}
+function removeCandidate(cid){if(!isAdmin)return alert('Admin only — unlock above.');let x=db.candidates.find(y=>y.id===cid);if(!x||!confirm('Remove nominee "'+x.name+'" and their votes?'))return;
+db.candidates=db.candidates.filter(y=>y.id!==cid);db.votes=db.votes.filter(v=>v.candidate!==cid);save();render();}
 const tally=cid=>db.votes.filter(v=>v.candidate===cid).length;
-function render(){let opts=db.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');nomCat.innerHTML=opts;winCat.innerHTML=opts;
+function render(){let keepNom=nomCat.value,keepWin=winCat.value;
+let opts=db.categories.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');nomCat.innerHTML=opts;winCat.innerHTML=opts;
+if(db.categories.some(c=>c.id===keepNom))nomCat.value=keepNom;
+if(db.categories.some(c=>c.id===keepWin))winCat.value=keepWin;
 ballot.innerHTML=db.categories.map(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
-return `<div class="card"><h3>${esc(c.name)}</h3>${cs.length?cs.map(x=>`<p><b>${esc(x.name)}</b> <span class="votes">${tally(x.id)} votes</span><br><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.club)}</a>${x.why?`<br><span class="small">${esc(x.why)}</span>`:''}<br><button onclick="vote('${x.id}','${c.id}')">Vote</button></p>`).join(''):'<p class="small">No nominees yet — nominate above.</p>'}</div>`}).join('');
+return `<div class="card"><h3>${esc(c.name)}</h3>${cs.length?cs.map(x=>`<p><b>${esc(x.name)}</b> <span class="votes">${tally(x.id)} votes</span><br><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.club)}</a>${x.why?`<br><span class="small">${esc(x.why)}</span>`:''}<br><button onclick="vote('${x.id}','${c.id}')">Vote</button>${isAdmin?` <button class="alt" onclick="removeCandidate('${x.id}')">Remove nominee</button>`:''}</p>`).join(''):'<p class="small">No nominees yet — nominate above.</p>'}${isAdmin?`<p><button class="alt" onclick="removeCategory('${c.id}')">Remove category (Admin)</button></p>`:''}</div>`}).join('');
 results.innerHTML=db.categories.map(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
 return `<p><b>${esc(c.name)}:</b> ${cs.length?cs.map(x=>`${esc(x.name)} (${tally(x.id)})`).join(' · '):'no nominees'}</p>`}).join('')+`<p class="small">${db.categories.length} categories · ${db.candidates.length} nominees · ${db.votes.length} votes</p>`;
 renderTrophy();}
@@ -146,7 +158,9 @@ function renderTrophy(){let c=db.categories.find(x=>x.id===winCat.value)||db.cat
 let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
 winName.textContent=cs[0]?cs[0].name:'Winner Name';winCatName.textContent=c.name;}
 function exportJSON(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='twr-award-show-data.json';a.click();}
-function importJSON(e){let f=e.target.files[0];f.text().then(t=>{db=JSON.parse(t);save();render();alert('Imported ✅')});}
+function importJSON(e){let f=e.target.files[0];if(!f)return;f.text().then(t=>{let d;try{d=JSON.parse(t);}catch(_){return alert('Import failed — not valid JSON.');}
+if(!d||!Array.isArray(d.categories)||!Array.isArray(d.candidates)||!Array.isArray(d.votes))return alert('Import failed — file is missing categories/candidates/votes.');
+db=d;save();render();alert('Imported ✅')}).catch(()=>alert('Import failed — could not read file.'));}
 renderAdmin();render();
 /* New Year's fireworks + confetti + gold sparkles (reduced-motion safe) */
 (function(){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)return;
