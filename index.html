@@ -59,6 +59,16 @@ header{padding:26px 14px 10px}
 .heroText h1{font-size:clamp(64px,10vw,118px);line-height:.95}
 @media(max-width:820px){.hero{grid-template-columns:1fr;padding:16px}.heroTrophyTop{order:-1;height:min(520px,68vh)}.heroBannerSide{display:none}.heroText{order:0}}
 @media(prefers-reduced-motion:reduce){.heroTrophyTop{animation:none!important}}
+/* Admin results dashboard */
+.dashStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}
+.dashStats div{background:#07142e;border:1px solid rgba(0,217,255,.55);border-radius:16px;padding:16px;text-align:center}
+.dashStats b{display:block;font-size:34px;color:var(--teal)} .dashCat{margin:18px 0;padding:18px;border:1px solid rgba(255,46,166,.5);border-radius:18px;background:rgba(5,9,20,.72)}
+.dashCat h3{margin:0 0 6px;color:#fff;font-size:24px}.leaderBadge{display:inline-block;background:linear-gradient(90deg,var(--orange),var(--magenta));color:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:bold;margin-left:8px}
+.nomRow{padding:14px 0;border-top:1px solid rgba(0,217,255,.25)} .nomTop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.nomName{font-size:20px;font-weight:bold}.votePct{color:var(--orange);font-size:22px;font-weight:bold;white-space:nowrap}
+.bar{height:12px;background:#13233f;border-radius:999px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--cyan),var(--magenta),var(--orange));border-radius:999px;transition:width .5s}
+.dashActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.lockedNote{border:1px dashed var(--magenta);border-radius:14px;padding:16px}
+@media(max-width:640px){.nomTop{display:block}.votePct{display:block;margin-top:4px}}
 </style></head><body>
 <canvas id="fx" aria-hidden="true"></canvas><header><div class="hero">
 <img class="heroTrophyTop" src="assets/twr-trophy.svg" alt="Luxury neon TWR trophy">
@@ -78,7 +88,7 @@ header{padding:26px 14px 10px}
 <div id="adminPanel" hidden>
 <input id="catName" placeholder="Category people should vote on (e.g. Best Moderator)">
 <button onclick="addCategory()">Add Category</button> <span id="catMsg"></span>
-<p><button class="alt" onclick="adminLockNow()">Lock Admin</button></p></div></section>
+<p class="row"><a href="#adminResults"><button type="button">📊 View Admin Results</button></a><button class="alt" onclick="adminLockNow()">Lock Admin</button></p></div></section>
 
 <section><h2>🏆 Nominate a Candidate</h2>
 <select id="nomCat"></select>
@@ -99,11 +109,19 @@ header{padding:26px 14px 10px}
 <p class="small">Winner name engraved live from current vote leader. Screenshot / print to award.</p>
 <button class="alt" onclick="window.print()">Print / Save Trophy</button></section>
 
-<section><h2>Results / Admin</h2><div id="results"></div>
-<div class="row"><button class="alt" onclick="exportJSON()">Export JSON</button>
-<label class="alt" style="padding:12px 18px;border:1px solid var(--gold);border-radius:999px;cursor:pointer">Import JSON<input type="file" accept=".json" hidden onchange="importJSON(event)"></label>
-<button class="alt" onclick="if(!isAdmin)return alert('Admin only — unlock above.');if(confirm('Reset all TWR data?')){localStorage.removeItem(KEY);location.reload()}">Reset (Admin)</button></div>
-<p class="small">Data saves in this browser (localStorage). Export JSON to move/merge ballots. For a shared public ballot, connect a backend (see README).</p></section>
+<section id="adminResults"><h2>📊 Admin Results Dashboard</h2>
+<p class="small"><b>Admins:</b> unlock above with your exact Instagram (IG) handle + PIN, then come here. You will see every category, every nominee with their Clubhouse link, who nominated them, vote counts, percentages, and the current leader in each category.</p>
+<div id="dashLocked" class="lockedNote">🔒 Locked — unlock Admin at the top of this page to see results, remove nominees/categories, and export.</div>
+<div id="dashBody" hidden>
+<div class="dashStats" id="dashStats"></div>
+<div id="results"></div>
+<div class="dashActions"><button onclick="exportJSON()">Export JSON</button>
+<button class="alt" onclick="exportCSV()">Export CSV</button>
+<button class="alt" onclick="copySummary()">Copy Results Summary</button>
+<label class="alt" style="padding:12px 18px;border:1px solid var(--teal);border-radius:999px;cursor:pointer">Import JSON<input type="file" accept=".json" hidden onchange="importJSON(event)"></label>
+<button class="alt" onclick="if(confirm('Reset all TWR data in this browser?')){localStorage.removeItem(KEY);location.reload()}">Reset Data</button></div>
+<p class="small" id="dashMsg"></p></div>
+<p class="small">Note: this GitHub site saves ballots in each browser (localStorage), so this dashboard shows nominations/votes made in this browser or imported by JSON. The Muse app ballot is shared.</p></section>
 </main>
 <script>
 const KEY='twr-award-show-v1', CLOSE=new Date('2026-12-27T23:59:59-05:00'); let isAdmin=sessionStorage.getItem('twr-admin')==='1';
@@ -151,14 +169,37 @@ if(db.categories.some(c=>c.id===keepNom))nomCat.value=keepNom;
 if(db.categories.some(c=>c.id===keepWin))winCat.value=keepWin;
 ballot.innerHTML=db.categories.map(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
 return `<div class="card"><h3>${esc(c.name)}</h3>${cs.length?cs.map(x=>`<p><b>${esc(x.name)}</b> <span class="votes">${tally(x.id)} votes</span><br><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.club)}</a>${x.why?`<br><span class="small">${esc(x.why)}</span>`:''}<br><button onclick="vote('${x.id}','${c.id}')">Vote</button>${isAdmin?` <button class="alt" onclick="removeCandidate('${x.id}')">Remove nominee</button>`:''}</p>`).join(''):'<p class="small">No nominees yet — nominate above.</p>'}${isAdmin?`<p><button class="alt" onclick="removeCategory('${c.id}')">Remove category (Admin)</button></p>`:''}</div>`}).join('');
-results.innerHTML=db.categories.map(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
-return `<p><b>${esc(c.name)}:</b> ${cs.length?cs.map(x=>`${esc(x.name)} (${tally(x.id)})`).join(' · '):'no nominees'}</p>`}).join('')+`<p class="small">${db.categories.length} categories · ${db.candidates.length} nominees · ${db.votes.length} votes</p>`;
+renderDashboard();
 renderTrophy();}
+function renderDashboard(){dashLocked.hidden=isAdmin;dashBody.hidden=!isAdmin;if(!isAdmin){results.innerHTML='';dashStats.innerHTML='';return;}
+dashStats.innerHTML=`<div><b>${db.categories.length}</b>Categories</div><div><b>${db.candidates.length}</b>Nominees</div><div><b>${db.votes.length}</b>Total Votes</div><div><b>${new Set(db.votes.map(v=>v.voter.toLowerCase())).size}</b>Voters</div>`;
+results.innerHTML=db.categories.length?db.categories.map(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
+let total=cs.reduce((s,x)=>s+tally(x.id),0),lead=cs[0]&&tally(cs[0].id)>0?cs[0]:null;
+return `<div class="dashCat"><h3>${esc(c.name)}${lead?`<span class="leaderBadge">👑 Leader: ${esc(lead.name)}</span>`:''}</h3>
+<p class="small">${cs.length} nominee${cs.length===1?'':'s'} · ${total} vote${total===1?'':'s'} in this category${c.by?` · added by ${esc(c.by)}`:''}</p>
+${cs.length?cs.map((x,i)=>{let n=tally(x.id),pct=total?Math.round(n/total*100):0;return `<div class="nomRow"><div class="nomTop"><span class="nomName">${i+1}. ${esc(x.name)}${lead&&x.id===lead.id?' 👑':''}</span><span class="votePct">${n} vote${n===1?'':'s'} · ${pct}%</span></div>
+<div class="bar"><i style="width:${pct}%"></i></div>
+<div>Clubhouse: <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.club)}</a></div>
+${x.by?`<div class="small">Nominated by: ${esc(x.by)}</div>`:''}${x.why?`<div class="small">Why: ${esc(x.why)}</div>`:''}
+<p><button class="alt" onclick="removeCandidate('${x.id}')">Remove nominee</button></p></div>`}).join(''):'<p class="small">No nominees yet in this category.</p>'}
+<p><button class="alt" onclick="removeCategory('${c.id}')">Remove category</button></p></div>`}).join(''):'<p>No categories yet — add one in Admin above.</p>';}
 function renderTrophy(){let c=db.categories.find(x=>x.id===winCat.value)||db.categories[0];if(!c)return;
 let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));
 winName.textContent=cs[0]?cs[0].name:'Winner Name';winCatName.textContent=c.name;}
-function exportJSON(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='twr-award-show-data.json';a.click();}
-function importJSON(e){let f=e.target.files[0];if(!f)return;f.text().then(t=>{let d;try{d=JSON.parse(t);}catch(_){return alert('Import failed — not valid JSON.');}
+function download(name,text,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+function exportJSON(){if(!isAdmin)return alert('Admin only — unlock above.');download('twr-award-show-data.json',JSON.stringify(db,null,2),'application/json');dashMsg.textContent='✅ JSON exported.';}
+function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"';}
+function exportCSV(){if(!isAdmin)return alert('Admin only — unlock above.');let rows=[['Category','Rank','Nominee','Clubhouse','Clubhouse Link','Nominated By','Why','Votes','Percent']];
+db.categories.forEach(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));let total=cs.reduce((s,x)=>s+tally(x.id),0);
+cs.forEach((x,i)=>rows.push([c.name,i+1,x.name,x.club,x.link,x.by||'',x.why||'',tally(x.id),total?Math.round(tally(x.id)/total*100)+'%':'0%']));});
+download('twr-results.csv',rows.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv');dashMsg.textContent='✅ CSV exported.';}
+function summaryText(){let lines=['🏆 TWR Award Show — Admin Results','Voting closes Dec 27, 2026 11:59 PM ET · Show Dec 31, 2026',`${db.categories.length} categories · ${db.candidates.length} nominees · ${db.votes.length} votes`,''];
+db.categories.forEach(c=>{let cs=db.candidates.filter(x=>x.cat===c.id).sort((a,b)=>tally(b.id)-tally(a.id));let total=cs.reduce((s,x)=>s+tally(x.id),0);
+lines.push('## '+c.name);if(!cs.length)lines.push('No nominees yet.');
+cs.forEach((x,i)=>lines.push(`${i+1}. ${x.name}${i===0&&tally(x.id)>0?' 👑':''} — ${tally(x.id)} votes (${total?Math.round(tally(x.id)/total*100):0}%) — ${x.link}`));lines.push('');});
+return lines.join('\n');}
+async function copySummary(){if(!isAdmin)return alert('Admin only — unlock above.');try{await navigator.clipboard.writeText(summaryText());dashMsg.textContent='✅ Results summary copied — paste it anywhere.';}catch(_){prompt('Copy results summary:',summaryText());}}
+function importJSON(e){if(!isAdmin)return alert('Admin only — unlock above.');let f=e.target.files[0];if(!f)return;f.text().then(t=>{let d;try{d=JSON.parse(t);}catch(_){return alert('Import failed — not valid JSON.');}
 if(!d||!Array.isArray(d.categories)||!Array.isArray(d.candidates)||!Array.isArray(d.votes))return alert('Import failed — file is missing categories/candidates/votes.');
 db=d;save();render();alert('Imported ✅')}).catch(()=>alert('Import failed — could not read file.'));}
 renderAdmin();render();
