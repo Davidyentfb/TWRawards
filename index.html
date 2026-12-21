@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TWR — The Waiting Room Award Show</title>
+<link rel="icon" href="assets/twr-logo.svg"><title>TWR — The Waiting Room Award Show</title>
 <style>
 :root{--gold:#c9a227;--gold2:#f3d67b;--crimson:#b3122e;--ivory:#f7f1df;--black:#0b0b0d;--panel:#17171c}
 *{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:radial-gradient(1000px 500px at 50% -10%,#3a2c07,transparent),var(--black);color:var(--ivory)}
@@ -28,8 +28,21 @@ h1{background:linear-gradient(100deg,#8a6d14,var(--gold2) 35%,#fff6d8 50%,var(--
 .nye{letter-spacing:.3em;text-transform:uppercase;color:#fff;font-size:13px;margin-top:10px}
 @media(max-width:640px){header{padding-top:34px}.count div{min-width:70px;padding:10px 12px}.count b{font-size:28px}section{padding:18px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#fx,.sparkle{display:none}}
+
+/* Brain-sun neon palette: teal / orange / magenta / cyan */
+:root{--gold:#ff7b00;--gold2:#00f5d4;--crimson:#ff2ea6;--ivory:#f4fbff;--black:#050914;--panel:#0a1428;--teal:#00f5d4;--orange:#ff7b00;--magenta:#ff2ea6;--cyan:#00d9ff}
+body{background:radial-gradient(900px 480px at 18% -8%,rgba(0,245,212,.34),transparent 60%),radial-gradient(900px 520px at 84% 0%,rgba(255,46,166,.30),transparent 60%),radial-gradient(800px 500px at 50% 110%,rgba(255,123,0,.26),transparent 60%),#050914}
+.logo{display:block;width:min(230px,58vw);aspect-ratio:1;object-fit:cover;margin:0 auto 16px;border-radius:50%;border:3px solid var(--cyan);box-shadow:0 0 0 4px rgba(255,46,166,.55),0 0 42px rgba(0,217,255,.75),0 18px 50px rgba(0,0,0,.65);animation:floaty 5s ease-in-out infinite}
+h1{background:linear-gradient(100deg,var(--teal),var(--cyan) 30%,#fff 50%,var(--magenta) 72%,var(--orange));background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#bffcff} section{background:linear-gradient(180deg,rgba(10,25,52,.94),rgba(6,10,24,.96));border-color:rgba(0,217,255,.55);box-shadow:0 0 24px rgba(0,245,212,.14)}
+h2{color:var(--cyan)} .count div{border-color:var(--magenta);background:rgba(10,20,40,.92)}
+button{background:linear-gradient(90deg,var(--orange),var(--magenta));color:#fff} button.alt{color:var(--teal);border-color:var(--teal);background:transparent}
+.heroTrophy,.trophyImg{border-color:var(--cyan);box-shadow:0 0 0 4px rgba(255,123,0,.5),0 18px 50px rgba(255,46,166,.42)}
+.card{border-color:rgba(0,245,212,.4)} a{color:var(--cyan)} .votes{color:var(--orange)}
+.plate{background:linear-gradient(90deg,var(--teal),var(--cyan),var(--magenta),var(--orange));color:#06101f}
+.sparkle{color:var(--cyan);text-shadow:0 0 12px var(--magenta)}
 </style></head><body>
-<canvas id="fx" aria-hidden="true"></canvas><header><div class="sub">The Waiting Room Presents</div><h1>TWR</h1><div class="sub">Award Show · December 31, 2026</div>
+<canvas id="fx" aria-hidden="true"></canvas><header><img class="logo" src="assets/twr-logo.svg" alt="TWR The Waiting Room logo"><div class="sub">The Waiting Room Presents</div><h1>TWR</h1><div class="sub">Award Show · December 31, 2026</div>
 <img class="heroTrophy" src="assets/twr-trophy.svg" alt="Digital TWR trophy — The Waiting Room Award Show"><div class="nye">✨ New Year's Eve · December 31, 2026 ✨</div><div class="count" id="count"></div><p id="closeNote"></p></header>
 <main>
 <section><h2>🔐 Admin — Categories</h2>
@@ -118,7 +131,7 @@ for(let i=0;i<26;i++){let sp=document.createElement('span');sp.className='sparkl
 sp.style.left=Math.random()*100+'vw';sp.style.top=Math.random()*100+'vh';sp.style.fontSize=(10+Math.random()*18)+'px';
 sp.style.animationDelay=(Math.random()*2.4)+'s';document.body.appendChild(sp);}
 const cv=document.getElementById('fx'),ctx=cv.getContext('2d');let W,H,parts=[],rockets=[],confetti=[];
-const COLORS=['#f3d67b','#c9a227','#ffffff','#b3122e','#ffd700','#ff8fa3'];
+const COLORS=['#00f5d4','#ff7b00','#ff2ea6','#00d9ff','#ffffff','#ffe45e'];
 function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;}size();addEventListener('resize',size);
 function burst(x,y){let c=COLORS[Math.floor(Math.random()*COLORS.length)];
 for(let i=0;i<70;i++){let a=Math.random()*Math.PI*2,v=1+Math.random()*5.2;
@@ -130,7 +143,7 @@ let last=0;
 function frame(t){requestAnimationFrame(frame);if(t-last<16)return;last=t;
 ctx.clearRect(0,0,W,H);ctx.globalCompositeOperation='lighter';
 if(Math.random()<.022&&rockets.length<5)launch();
-rockets=rockets.filter(r=>{r.y+=r.vy;ctx.fillStyle='#f3d67b';ctx.beginPath();ctx.arc(r.x,r.y,2.4,0,7);ctx.fill();
+rockets=rockets.filter(r=>{r.y+=r.vy;ctx.fillStyle='#00d9ff';ctx.beginPath();ctx.arc(r.x,r.y,2.4,0,7);ctx.fill();
 if(r.y<=r.target){burst(r.x,r.y);return false;}return true;});
 parts=parts.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.045;p.vx*=.985;p.life-=p.decay;
 ctx.globalAlpha=Math.max(p.life,0);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();return p.life>0;});
