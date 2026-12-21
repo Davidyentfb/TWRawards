@@ -56,7 +56,7 @@ button.alt{background:transparent;color:var(--gold2);border:1px solid var(--gold
 </main>
 <script>
 const KEY='twr-award-show-v1', CLOSE=new Date('2026-12-27T23:59:59-05:00'); let isAdmin=sessionStorage.getItem('twr-admin')==='1';
-const ADMINS=[{ig:'chucktallstar',name:'Chuck'},{ig:'courtney._mi',name:'Courtney',prefix:true},{ig:'redbone_bea',name:"Dorjee' J Red",prefix:true},{ig:'goddesslynn_',name:'goddesslynn_'},{ig:'lannie_love00',name:'Lannie Love'},{ig:'melanie_weitz',name:'Melanie Weitz'},{ig:'nilescambri',name:'nilescambri…',prefix:true},{ig:'ocshotit',name:'OcShotIt'},{ig:'choppskeeno',name:'Skeeno'},{ig:'smurfydagrxxt',name:'Smurf'},{ig:'thew',name:'TheWaitingRoom Admin',prefix:true}];
+const ADMINS=[{ig:'chucktallstar',name:'Chuck'},{ig:'courtney._michelle._',name:'Courtney'},{ig:'redbone_beauty143',name:"Dorjee' J Red"},{ig:'goddesslynn_',name:'goddesslynn_'},{ig:'lannie_love00',name:'Lannie Love'},{ig:'melanie_weitz',name:'Melanie Weitz'},{ig:'nilescambridge',name:'Niles'},{ig:'ocshotit',name:'OcShotIt'},{ig:'choppskeeno',name:'Skeeno'},{ig:'smurfydagrxxt',name:'Smurf'},{ig:'thewaitingroomqrew',name:'TheWaitingRoomQrew (Admin)'}];
 const normIg=v=>String(v||'').trim().toLowerCase().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/$/,'');
 const matchAdmin=v=>{let h=normIg(v);return ADMINS.find(a=>a.prefix?h.startsWith(a.ig):h===a.ig)};
 let db=JSON.parse(localStorage.getItem(KEY)||'null')||{categories:[{id:'c1',name:'Best Moderator',by:'TWR'},{id:'c2',name:'Best Speaker',by:'TWR'},{id:'c3',name:'Best Room',by:'TWR'},{id:'c4',name:'Rising Voice',by:'TWR'}],candidates:[],votes:[]};
@@ -73,7 +73,7 @@ else if(h!==saved)return adminMsg.textContent='❌ Wrong PIN.';
 isAdmin=true;sessionStorage.setItem('twr-admin','1');sessionStorage.setItem('twr-admin-ig',normIg(adminIg.value));adminPin.value='';adminMsg.textContent='✅ Welcome, '+a.name+' (@'+normIg(adminIg.value)+')';renderAdmin();}
 function adminLockNow(){isAdmin=false;sessionStorage.removeItem('twr-admin');renderAdmin();}
 function renderAdmin(){adminLock.hidden=isAdmin;adminPanel.hidden=!isAdmin;
-adminList.innerHTML='<b>TWR Admins (IG):</b> '+ADMINS.map(a=>esc(a.name)+' @'+esc(a.ig)+(a.prefix?'…':'')).join(' · ')+'<br>Handles ending … were truncated in the admin chat screenshot — prefix match is on; send the full IG handle to lock it exact.';}
+adminList.innerHTML='<b>TWR Admins (IG):</b> '+ADMINS.map(a=>esc(a.name)+' @'+esc(a.ig)+(a.prefix?'…':'')).join(' · ');}
 function addCategory(){if(!isAdmin)return catMsg.textContent='Admin only.';let n=catName.value.trim();if(!n)return catMsg.textContent='Enter a category.';
 if(db.categories.some(c=>c.name.toLowerCase()===n.toLowerCase()))return catMsg.textContent='Category already exists.';
 db.categories.push({id:id(),name:n,by:'Admin'});save();catName.value='';catMsg.textContent='✅ Category added — now nominate candidates!';render();}
